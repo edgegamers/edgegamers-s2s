@@ -12,7 +12,7 @@ export interface Who {
 
 export interface Facts {
   settings: Settings;
-  /** Is this workshop addon sent to clients? Ignored when `checkAddons` is off. */
+  /** Is this workshop addon on the server (mounted, listed or installed)? Ignored when `checkAddons` is off. */
   addonLoaded(workshop: string): boolean;
 }
 

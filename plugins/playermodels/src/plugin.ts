@@ -5,6 +5,7 @@ import {
   type Client, type CommandInvocation, type Cookie, type HookResultValue,
 } from '@s2script/sdk';
 import { Addons } from '@s2script/sdk/addons';
+import { Workshop } from '@s2script/sdk/steam';
 import type { PrecacheContext } from '@s2script/sdk/sound';
 import type { TypedPublishHandle } from '@s2script/sdk/interfaces';
 import { Events, Player } from '@s2script/cs2';
@@ -62,7 +63,12 @@ function readConfig(): { settings: Settings; raw: Record<string, unknown> } {
 
 let addonCache: { at: number; ids: Set<string> } | null = null;
 
-/** Workshop addons clients are told to load (the map's, the mounted ones, the client lists). */
+/**
+ * Is the addon on the server? Addons.clientAddons() lists only the map's, the mounted and the
+ * client-only ones, not the addon manager's extra addons (which the engine mounts from the map
+ * load and the SDK has no getter for). So an addon also counts once Steam reports it installed on
+ * the server, which every extra addon is after its first download.
+ */
 function addonLoaded(workshop: string): boolean {
   const now = Date.now();
   if (!addonCache || now - addonCache.at > 5000) {
@@ -70,13 +76,17 @@ function addonLoaded(workshop: string): boolean {
     try {
       for (const id of [...Addons.clientAddons(), ...Addons.mounted(), ...Addons.currentMap()]) ids.add(id);
     } catch (e) {
-      log(`could not list addons (${String(e)}); treating every addon as loaded`);
-      addonCache = { at: now, ids: new Set(settings.models.map(m => m.workshop)) };
-      return true;
+      log(`could not list addons (${String(e)})`);
     }
     addonCache = { at: now, ids };
   }
-  return addonCache.ids.has(workshop);
+  if (addonCache.ids.has(workshop)) return true;
+  try {
+    if (Workshop.isInstalled(workshop)) { addonCache.ids.add(workshop); return true; }
+  } catch {
+    // Steam unavailable: only the lists above count.
+  }
+  return false;
 }
 
 const facts = (): Facts => ({ settings, addonLoaded });
@@ -85,8 +95,8 @@ function reportAddons(): void {
   addonCache = null;
   const missing = new Set(settings.models.filter(m => m.workshop !== '' && !addonLoaded(m.workshop)).map(m => m.workshop));
   if (missing.size > 0 && settings.checkAddons) {
-    log(`addon(s) ${[...missing].join(', ')} are not sent to clients, so their models are off. ` +
-      'List them in the addon manager, or set check_addons to false if another plugin mounts them.');
+    log(`addon(s) ${[...missing].join(', ')} are not installed on the server yet, so their models are hidden. ` +
+      'List them in the addon manager and change map once they have downloaded, or set check_addons to false.');
   }
 }
 
@@ -307,7 +317,7 @@ export function OnPluginStart(): void {
   } catch (e) {
     log(`${CONFIG_FILE} is invalid (${String(e)}); no models until it is fixed and sm_pm_reload runs`);
   }
-  log(`${settings.models.length} model(s) configured`);
+  log(`${settings.models.length} model(s) configured in ${CONFIG_FILE}`);
   reportAddons();
   cookies.set(2, Cookies.register('playermodels_t', { access: CookieAccess.Private, default: '', description: 'Player model on T' }));
   cookies.set(3, Cookies.register('playermodels_ct', { access: CookieAccess.Private, default: '', description: 'Player model on CT' }));
