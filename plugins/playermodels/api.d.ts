@@ -28,7 +28,7 @@ export interface ModelInfo {
   workshop: string;
   /** Teams that may wear it: 2 = T, 3 = CT. */
   teams: number[];
-  /** Its addon is on the server (always true with check_addons off). */
+  /** Its addon is sent to clients (always true with check_addons off). */
   loaded: boolean;
 }
 

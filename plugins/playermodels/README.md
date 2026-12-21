@@ -28,7 +28,7 @@ Skeletons, Jailbreak and Madagascar packs.
 | `thirdperson_command` | `thirdperson,3p` | Chat commands that toggle third person (`!3p`). Empty turns it off. Not `tp`: that is the admin and surf teleport. |
 | `thirdperson_distance` | `100` | How far behind the player the camera sits, 20–300 units. |
 | `admin_flags` | `z` | Flags for `sm_pm_assign`, `sm_pm_reload` and `sm_pm_list` (registered as admin commands). |
-| `check_addons` | `true` | Hide a model whose addon is not on the server yet (not mounted, listed to clients, or installed by Steam), rather than show an ERROR model. Set `false` if the addons live somewhere Steam doesn't report, such as a hand-copied VPK. |
+| `check_addons` | `true` | Leave out a model whose addon clients are not told to load, rather than show an ERROR model. Set `false` if something outside s2script mounts the addons. |
 | `addons` | `{}` | Short names for workshop ids: `"skeletons": "3168265293"`. |
 | `models` | `[]` | The models, below. |
 | `defaults` | `{}` | A model everyone wears on a team unless they pick another: `{ "ct": "jail_guard" }`. |
