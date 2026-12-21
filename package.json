@@ -28,6 +28,7 @@
     "plugins/weaponpaints-ds",
     "plugins/pug",
     "plugins/portal",
+    "plugins/playermodels",
     "packages/*"
   ],
   "s2script": {
@@ -45,7 +46,8 @@
         "plugins/weaponpaints",
         "plugins/weaponpaints-ds",
         "plugins/pug",
-        "plugins/portal"
+        "plugins/portal",
+        "plugins/playermodels"
       ],
       "bundles": [
         "plugins/ttt",

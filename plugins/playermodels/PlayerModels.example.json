@@ -1,0 +1,52 @@
+{
+  "command": "models,model,pm",
+  "thirdperson_command": "thirdperson,3p",
+  "thirdperson_distance": 100,
+  "admin_flags": "z",
+  "check_addons": true,
+  "addons": {
+    "skeletons": "3168265293",
+    "jailbreak": "3192022574",
+    "madagascar": "3231355647"
+  },
+  "models": [
+    {
+      "id": "skeleton",
+      "name": "Skeleton",
+      "addon": "skeletons",
+      "path": "characters/models/nozb1/skeletons_player_model/skeletons_player_model.vmdl"
+    },
+    {
+      "id": "jail_guard",
+      "name": "Jail guard",
+      "addon": "jailbreak",
+      "path": "characters/models/nozb1/jail_police_player_model/jail_police_player_model.vmdl",
+      "teams": "ct"
+    },
+    {
+      "id": "prisoner",
+      "name": "Prisoner",
+      "addon": "jailbreak",
+      "path": "characters/models/nozb1/a_prisoner_turok_player_model/a_prisoner_turok_player_model.vmdl",
+      "teams": "t"
+    },
+    {
+      "id": "king_julien",
+      "name": "King Julien",
+      "addon": "madagascar",
+      "path": "characters/models/nozb1/king_julian_player_model/king_julian_player_model.vmdl",
+      "flags": "o"
+    },
+    {
+      "id": "gloria",
+      "name": "Gloria",
+      "addon": "madagascar",
+      "path": "characters/models/nozb1/gloria_player_model/gloria_player_model.vmdl",
+      "gloves": "skin"
+    }
+  ],
+  "defaults": {},
+  "assigned": {
+    "76561197960287930": { "t": "king_julien", "ct": "king_julien", "locked": false }
+  }
+}
