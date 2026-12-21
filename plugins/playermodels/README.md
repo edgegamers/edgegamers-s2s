@@ -53,7 +53,7 @@ A model with neither `flags` nor `steamids` is open to everyone.
 
 ### Which model a player wears
 
-On their current team, in this order: a locked assignment; their own pick (or Default, which means
+On their current team, in this order: another plugin's override (below); a locked assignment; their own pick (or Default, which means
 the normal agent); an unlocked assignment; the team's `defaults` entry; otherwise the normal agent.
 Anything that names a model they may not wear, or whose addon is not loaded, is skipped. Picks are
 saved per team in client preferences (cookies). A
@@ -72,7 +72,7 @@ going live. A wrong path shows the ERROR model, and the server log names it.
 | --- | --- | --- |
 | `!models` (and the other `command` aliases) | players | Pick a model for your current team, or Default. A new model goes on at once; going back to Default takes effect at the next spawn. |
 | `!thirdperson`, `!3p` | players | Look at yourself in third person. Only works while you stand still; moving, jumping, dying or the round ending puts you back in first person. Use it again to go back yourself. |
-| `sm_pm_assign <steamid64\|#userid\|name> <model\|none> [t\|ct\|both] [lock]` | admins, console | Assign a model (or clear the assignment with `none`) and save it to `PlayerModels.json`. Works for offline players by SteamID64. |
+| `sm_pm_assign <steamid64\|#userid\|name> <model\|none> [t\|ct\|both] [lock]` | admins, console | Assign a model (or clear the assignment with `none`) and save it to `PlayerModels.json`. Without `lock` the player can still pick another. Works for offline players by SteamID64. |
 | `sm_pm_list` | admins, console | Every model, its addon, and whether the addon is loaded. |
 | `sm_pm_reload` | admins, console | Re-read `PlayerModels.json`. |
 
@@ -98,6 +98,12 @@ command says it isn't available.
 - **WeaponPaints** (optional): while a custom model is worn, WeaponPaints' agent and (for
   `gloves: "model"`) gloves are refused through its `OnApplyRequested` hook, so they cannot
   replace the model. Nothing changes for players on the normal agent.
+- **Other plugins assigning models**: the published API ([`api.d.ts`](api.d.ts)) has
+  `setOverride(slot, team, id)` for a model on this connection only (a store item, a gang perk, an
+  event: it wins over the player's pick, skips the access rules and ends on disconnect),
+  `assign(steamId, team, id, locked)` to save an assignment like `sm_pm_assign`, and `models()`
+  to list what is configured. Declare `@edgegamers/s2s-playermodels` as a plugin dependency
+  (or optional dependency) to use it.
 - **Game modes**: a mode whose models mean something (TTT's role uniforms, a special day)
   answers `OnModelApply` with Handled to keep its own model. See [`api.d.ts`](api.d.ts). TTT does
   not do this yet, so don't load this plugin on TTT servers.

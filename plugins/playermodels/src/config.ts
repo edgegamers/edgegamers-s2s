@@ -201,7 +201,9 @@ export function parseConfig(raw: unknown): Settings {
 }
 
 /** Write an assignment back into the raw config object (keeping everything else as the operator wrote it). */
-export function withAssignment(raw: Record<string, unknown>, steamId: string, team: Team | 0, id: string | null): Record<string, unknown> {
+export function withAssignment(
+  raw: Record<string, unknown>, steamId: string, team: Team | 0, id: string | null, locked?: boolean,
+): Record<string, unknown> {
   const assigned = record(raw.assigned) ? { ...raw.assigned } : {};
   const before = assigned[steamId];
   const entry: Record<string, unknown> = typeof before === 'string'
@@ -212,6 +214,7 @@ export function withAssignment(raw: Record<string, unknown>, steamId: string, te
     if (id === null) delete entry[key];
     else entry[key] = id;
   }
+  if (id !== null && locked !== undefined) entry.locked = locked;
   if (entry.t === undefined && entry.ct === undefined) delete assigned[steamId];
   else assigned[steamId] = entry;
   return { ...raw, assigned };

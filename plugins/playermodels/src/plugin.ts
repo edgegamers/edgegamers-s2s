@@ -22,6 +22,13 @@ let settings: Settings = parseConfig(EXAMPLE_CONFIG);
 let rawConfig: Record<string, unknown> = { ...EXAMPLE_CONFIG };
 let handle: TypedPublishHandle<Contract> | null = null;
 const cookies = new Map<Team, Cookie>();
+/** Per slot: models other plugins put on this connection (API `setOverride`). Gone on disconnect. */
+const overrides = new Map<number, { userId: number; models: Map<Team, string> }>();
+
+function overrideOf(slot: number, userId: number, team: Team): string {
+  const o = overrides.get(slot);
+  return o && o.userId === userId ? o.models.get(team) ?? '' : '';
+}
 /** Moving, jumping or dying ends third person; the player is told why it went away. */
 const thirdPerson = createThirdPerson(() => settings.thirdPersonDistance, slot => say(slot, 'playermodels.thirdperson.off'));
 
@@ -105,7 +112,7 @@ function wanted(player: Player): ModelDef | null {
   const client = Clients.fromSlot(player.slot);
   const team = asTeam(player.teamNum);
   if (!client?.isValid() || client.isBot || team === null) return null;
-  return resolve(facts(), who(client), team, choiceOf(client, team));
+  return resolve(facts(), who(client), team, choiceOf(client, team), overrideOf(client.slot, client.userId, team));
 }
 
 function request(player: Player, model: ModelDef) {
@@ -165,7 +172,8 @@ function openMenu(client: Client): void {
   const w = who(client);
   const f = facts();
   const where = teamName(slot, teams);
-  const open = teams.filter(t => !locked(f, w, t));
+  // A locked assignment, or a model another plugin put on them, can't be changed from the menu.
+  const open = teams.filter(t => !locked(f, w, t) && overrideOf(slot, userId, t) === '');
   if (open.length === 0) { say(slot, 'playermodels.select.locked', where); return; }
   const list = choices(f, w, open);
   if (list.length === 0) { say(slot, 'playermodels.select.none_available', where); return; }
@@ -224,6 +232,26 @@ function target(query: string): { steamId: string; name: string } | null {
   return found.length === 1 ? { steamId: found[0]!.steamId, name: found[0]!.name } : null;
 }
 
+/** Save an assignment to PlayerModels.json and dress the player if they are on. False if it didn't save. */
+function saveAssignment(steamId: string, team: Team | 0, id: string | null, lock: boolean): boolean {
+  const raw = withAssignment(rawConfig, steamId, team, id, lock);
+  try {
+    const next = parseConfig(raw);
+    config.writeFile(CONFIG_FILE, JSON.stringify(raw, null, 2) + '\n');
+    settings = next; rawConfig = raw;
+  } catch (e) {
+    log(`assignment not saved: ${String(e)}`);
+    return false;
+  }
+  const online = Clients.all().find(c => c.isValid() && c.steamId === steamId);
+  const player = online ? Player.fromSlot(online.slot) : null;
+  if (player?.pawn?.isValid && player.pawn.lifeState === 0) dress(player);
+  return true;
+}
+
+const asTeamArg = (team: number): Team | 0 | null => (team === 0 || team === 2 || team === 3 ? team : null);
+const knownModel = (id: string): boolean => settings.models.some(m => m.id === id);
+
 function onAssign(cmd: CommandInvocation): HookResultValue {
   if (cmd.argCount < 2) { reply(cmd, 'playermodels.admin.assign_usage'); return HookResult.Handled; }
   const who_ = target(cmd.arg(0));
@@ -235,17 +263,7 @@ function onAssign(cmd: CommandInvocation): HookResultValue {
   }
   const rest = [cmd.arg(2).toLowerCase(), cmd.arg(3).toLowerCase()];
   const team: Team | 0 = rest.includes('t') ? 2 : rest.includes('ct') ? 3 : 0;
-  let raw = withAssignment(rawConfig, who_.steamId, team, id === STOCK ? null : id);
-  if (id !== STOCK && rest.includes('lock')) {
-    const assigned = raw.assigned as Record<string, Record<string, unknown>>;
-    assigned[who_.steamId] = { ...assigned[who_.steamId], locked: true };
-  }
-  try {
-    const next = parseConfig(raw);
-    config.writeFile(CONFIG_FILE, JSON.stringify(raw, null, 2) + '\n');
-    settings = next; rawConfig = raw;
-  } catch (e) {
-    log(`assignment not saved: ${String(e)}`);
+  if (!saveAssignment(who_.steamId, team, id === STOCK ? null : id, rest.includes('lock'))) {
     reply(cmd, 'playermodels.admin.invalid');
     return HookResult.Handled;
   }
@@ -253,9 +271,6 @@ function onAssign(cmd: CommandInvocation): HookResultValue {
   const where = teamName(cmd.callerSlot, team === 0 ? TEAMS : [team]);
   if (id === STOCK) reply(cmd, 'playermodels.admin.unassigned', admin, who_.name, where);
   else reply(cmd, 'playermodels.admin.assigned', admin, settings.models.find(m => m.id === id)!.name, who_.name, where);
-  const online = Clients.all().find(c => c.isValid() && c.steamId === who_.steamId);
-  const player = online ? Player.fromSlot(online.slot) : null;
-  if (player?.pawn?.isValid && player.pawn.lifeState === 0) dress(player);
   return HookResult.Handled;
 }
 
@@ -306,6 +321,33 @@ export function OnPluginStart(): void {
       const p = Player.fromSlot(slot);
       return p ? wanted(p)?.id ?? '' : '';
     },
+    models: () => settings.models.map(m => ({
+      id: m.id, name: m.name, path: m.path, workshop: m.workshop,
+      teams: [...m.teams], loaded: !settings.checkAddons || m.workshop === '' || addonLoaded(m.workshop),
+    })),
+    setOverride: (slot: number, team: number, id: string): boolean => {
+      const t = asTeamArg(team);
+      const client = Clients.fromSlot(slot);
+      const key = id.trim().toLowerCase();
+      if (t === null || !client?.isValid() || client.isBot) return false;
+      if (key !== '' && key !== STOCK && !knownModel(key)) return false;
+      let o = overrides.get(slot);
+      if (!o || o.userId !== client.userId) { o = { userId: client.userId, models: new Map() }; overrides.set(slot, o); }
+      for (const each of t === 0 ? TEAMS : [t]) {
+        if (key === '') o.models.delete(each); else o.models.set(each, key);
+      }
+      if (o.models.size === 0) overrides.delete(slot);
+      const player = Player.fromSlot(slot);
+      if (player?.pawn?.isValid && player.pawn.lifeState === 0) dress(player);
+      return true;
+    },
+    assign: (steamId: string, team: number, id: string, locked: boolean): boolean => {
+      const t = asTeamArg(team);
+      const key = id.trim().toLowerCase();
+      if (t === null || !/^7656\d{13}$/.test(steamId)) return false;
+      if (key !== '' && !knownModel(key)) return false;
+      return saveAssignment(steamId, t, key === '' ? null : key, locked);
+    },
   });
 
   watchOptional('@edgegamers/s2s-weaponpaints', (wp, scope) => {
@@ -349,6 +391,7 @@ export function OnMapEnd(): void {
 
 export function OnClientDisconnect(client: Client): void {
   thirdPerson.stop(client.slot);
+  overrides.delete(client.slot);
 }
 
 export function OnMapStart(): void {

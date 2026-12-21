@@ -89,3 +89,19 @@ test('third person needs the player on the ground and standing still', () => {
   assert.deepEqual([...parseConfig({}).thirdPersonCommands], ['thirdperson', '3p']);
   assert.throws(() => parseConfig({ thirdperson_distance: 1000 }), /20 to 300/);
 });
+
+test("another plugin's override wins, skips access rules, but not the addon check", () => {
+  assert.equal(resolve(facts(), who(ADMIN), 2, 'skeleton', 'gloria')?.id, 'gloria');       // gloria needs flag o
+  assert.equal(resolve(facts(), who(PLAYER), 2, '', 'skeleton')?.id, 'skeleton');          // beats a locked assignment
+  assert.equal(resolve(facts(), who(ADMIN), 3, 'skeleton', STOCK), null);
+  assert.equal(resolve(facts(['3192022574']), who(ADMIN), 3, '', 'skeleton')?.id, 'guard'); // addon missing: falls through
+  assert.equal(resolve(facts(), who(ADMIN), 3, '', 'guard')?.id, 'guard');
+  assert.equal(resolve(facts(), who(ADMIN), 2, '', 'guard'), null);                         // guard is CT-only
+});
+
+test('a saved assignment sets or clears the lock explicitly', () => {
+  const locked = withAssignment(raw, ADMIN, 2, 'skeleton', true);
+  assert.equal(parseConfig(locked).assigned.get(ADMIN).locked, true);
+  const unlocked = withAssignment(locked, ADMIN, 2, 'skeleton', false);
+  assert.equal(parseConfig(unlocked).assigned.get(ADMIN).locked, false);
+});

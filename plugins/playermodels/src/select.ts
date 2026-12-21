@@ -45,11 +45,17 @@ function byId(f: Facts, id: string | undefined): ModelDef | null {
 }
 
 /**
- * The model the player wears on `team`, or null for the stock agent. In order: a locked
+ * The model the player wears on `team`, or null for the stock agent. In order: another plugin's
+ * override (see the API's `setOverride`), a locked
  * assignment, the player's own choice, an unlocked assignment, the team default. Anything that
  * names a model the player may not wear, or whose addon is not loaded, is skipped.
  */
-export function resolve(f: Facts, who: Who, team: Team, choice: string): ModelDef | null {
+export function resolve(f: Facts, who: Who, team: Team, choice: string, override = ''): ModelDef | null {
+  // Another plugin's override comes first. It skips the access rules (the plugin decided), not the
+  // addon check: a model clients don't have would be an ERROR model.
+  if (override === STOCK) return null;
+  const forced = byId(f, override);
+  if (forced && usable(f, forced, team)) return forced;
   const ok = (m: ModelDef | null): m is ModelDef => !!m && usable(f, m, team) && mayWear(f, who, m, team);
   const assignment = f.settings.assigned.get(who.steamId);
   const assigned = byId(f, assignment?.models.get(team));
