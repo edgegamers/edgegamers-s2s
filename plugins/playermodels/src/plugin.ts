@@ -85,8 +85,8 @@ function reportAddons(): void {
   addonCache = null;
   const missing = new Set(settings.models.filter(m => m.workshop !== '' && !addonLoaded(m.workshop)).map(m => m.workshop));
   if (missing.size > 0 && settings.checkAddons) {
-    log(`addon(s) ${[...missing].join(', ')} are not sent to clients, so their models are off. ` +
-      'List them in the addon manager, or set check_addons to false if another plugin mounts them.');
+    log(`addon(s) ${[...missing].join(', ')} are not mounted on the server, so their models are hidden. ` +
+      'Put them in the addon manager\'s addons_extra (not addons_client_extra) and check sm_addons, or set check_addons to false.');
   }
 }
 

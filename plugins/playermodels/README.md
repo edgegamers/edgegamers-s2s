@@ -11,8 +11,10 @@ ship their own gloves show those gloves instead of skin gloves.
 
 1. Run `npm run build -- --filter @edgegamers/s2s-playermodels` from the repository root and copy
    `dist/_edgegamers_s2s-playermodels.s2sp` to `addons/s2script/plugins/`.
-2. Add each workshop addon to the addon manager (s2script's `addonmanager` base plugin), so the
-   server mounts it and every client downloads it. This plugin does not download addons itself.
+2. Add each workshop addon to the addon manager's `addons_extra` (s2script's `addonmanager` base
+   plugin), which downloads it, mounts it on the server and sends it to every client. The server
+   needs the model too, so `addons_client_extra` (clients only) is not enough. `sm_addons` lists
+   what is mounted. This plugin does not download addons itself.
 3. Start the server once to get `addons/s2script/configs/PlayerModels.json`, fill it in (below),
    and change map. Models are precached at map load, so a model added mid-map works from the
    next map. `sm_pm_reload` re-reads the file; command aliases and `admin_flags` change on a plugin reload.
