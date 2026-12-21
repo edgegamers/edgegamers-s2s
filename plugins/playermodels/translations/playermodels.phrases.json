@@ -11,7 +11,6 @@
   "playermodels.select.locked": "{red}Models {grey}» {red}An admin assigned your model on {white}{1}{red}, so it can't be changed.",
   "playermodels.select.none_available": "{red}Models {grey}» {red}No models are available to you on {white}{1}{red}.",
   "playermodels.select.not_allowed": "{red}Models {grey}» {red}You can't wear {white}{1}{red} anymore.",
-  "playermodels.admin.no_permission": "{red}Models {grey}» {red}You don't have access to that command.",
   "playermodels.admin.assign_usage": "{blue}Models {grey}» Usage: {blue}sm_pm_assign <steamid64|#userid|name> <model|none> [t|ct|both] [lock]",
   "playermodels.admin.target_not_found": "{red}Models {grey}» {lightblue}{1}{red} matched no single player.",
   "playermodels.admin.unknown_model": "{red}Models {grey}» {red}No model has the id {white}{1}{red}. Ids: {green}{2}",

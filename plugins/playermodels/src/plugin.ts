@@ -206,13 +206,6 @@ function choose(client: Client, teams: Team[], id: string): void {
 
 // ---- admin -----------------------------------------------------------------------------------
 
-function permitted(cmd: CommandInvocation): boolean {
-  if (cmd.callerSlot < 0) return true;
-  if (Admin.forSlot(cmd.callerSlot)?.hasFlags(flagMask(settings.adminFlags))) return true;
-  reply(cmd, 'playermodels.admin.no_permission');
-  return false;
-}
-
 /** SteamID64, #userid, or a name that matches exactly one connected player. */
 function target(query: string): { steamId: string; name: string } | null {
   if (/^7656\d{13}$/.test(query)) {
@@ -232,7 +225,6 @@ function target(query: string): { steamId: string; name: string } | null {
 }
 
 function onAssign(cmd: CommandInvocation): HookResultValue {
-  if (!permitted(cmd)) return HookResult.Handled;
   if (cmd.argCount < 2) { reply(cmd, 'playermodels.admin.assign_usage'); return HookResult.Handled; }
   const who_ = target(cmd.arg(0));
   if (!who_) { reply(cmd, 'playermodels.admin.target_not_found', cmd.arg(0)); return HookResult.Handled; }
@@ -268,7 +260,6 @@ function onAssign(cmd: CommandInvocation): HookResultValue {
 }
 
 function onReload(cmd: CommandInvocation): HookResultValue {
-  if (!permitted(cmd)) return HookResult.Handled;
   try {
     const next = readConfig();
     settings = next.settings; rawConfig = next.raw;
@@ -284,7 +275,6 @@ function onReload(cmd: CommandInvocation): HookResultValue {
 }
 
 function onList(cmd: CommandInvocation): HookResultValue {
-  if (!permitted(cmd)) return HookResult.Handled;
   for (const m of settings.models) {
     const state = m.workshop === '' ? 'server' : `${m.workshop}${!settings.checkAddons || addonLoaded(m.workshop) ? '' : ', not loaded'}`;
     reply(cmd, 'playermodels.admin.list_entry', m.id, m.name, state);
@@ -330,9 +320,11 @@ export function OnPluginStart(): void {
     });
   }
   for (const name of settings.thirdPersonCommands) command(`sm_${name}`, onThirdPerson);
-  command('sm_pm_assign', onAssign);
-  command('sm_pm_reload', onReload);
-  command('sm_pm_list', onList);
+  // Admin flags are read once here, like the aliases: a change needs a plugin reload.
+  const adminFlags = flagMask(settings.adminFlags);
+  command.admin('sm_pm_assign', adminFlags, onAssign);
+  command.admin('sm_pm_reload', adminFlags, onReload);
+  command.admin('sm_pm_list', adminFlags, onList);
 
   Events.on('player_spawn', ev => {
     const player = Player.fromSlot(ev.getPlayerSlot('userid'));

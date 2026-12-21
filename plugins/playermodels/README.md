@@ -15,7 +15,7 @@ ship their own gloves show those gloves instead of skin gloves.
    server mounts it and every client downloads it. This plugin does not download addons itself.
 3. Start the server once to get `addons/s2script/configs/PlayerModels.json`, fill it in (below),
    and change map. Models are precached at map load, so a model added mid-map works from the
-   next map. `sm_pm_reload` re-reads the file.
+   next map. `sm_pm_reload` re-reads the file; command aliases and `admin_flags` change on a plugin reload.
 
 ## Configuration
 
@@ -27,7 +27,7 @@ Skeletons, Jailbreak and Madagascar packs.
 | `command` | `models,model,pm` | Chat commands that open the picker (`!models`), comma-separated. |
 | `thirdperson_command` | `thirdperson,3p` | Chat commands that toggle third person (`!3p`). Empty turns it off. Not `tp`: that is the admin and surf teleport. |
 | `thirdperson_distance` | `100` | How far behind the player the camera sits, 20–300 units. |
-| `admin_flags` | `z` | Flags for `sm_pm_assign`, `sm_pm_reload` and `sm_pm_list`. |
+| `admin_flags` | `z` | Flags for `sm_pm_assign`, `sm_pm_reload` and `sm_pm_list` (registered as admin commands). |
 | `check_addons` | `true` | Leave out a model whose addon clients are not told to load, rather than show an ERROR model. Set `false` if something outside s2script mounts the addons. |
 | `addons` | `{}` | Short names for workshop ids: `"skeletons": "3168265293"`. |
 | `models` | `[]` | The models, below. |
