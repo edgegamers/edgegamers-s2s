@@ -75,3 +75,17 @@ test('assignments are written back without touching the rest of the config', () 
   assert.equal(next.assigned[ADMIN], undefined);
   assert.equal(parseConfig(next).assigned.get(PLAYER).locked, true);
 });
+
+test('third person needs the player on the ground and standing still', () => {
+  const code = buildSync({ entryPoints: ['src/thirdperson.ts'], bundle: true, write: false, format: 'cjs', platform: 'neutral', external: ['@s2script/*'] }).outputFiles[0].text;
+  const module = { exports: {} };
+  vm.runInNewContext(code, { module, exports: module.exports, require: () => ({}) });
+  const { standingStill } = module.exports;
+  assert.equal(standingStill(0, 0, 0, 1), true);
+  assert.equal(standingStill(3, 2, 0, 1), true);
+  assert.equal(standingStill(130, 0, 0, 1), false);  // walking
+  assert.equal(standingStill(0, 0, 0, 0), false);    // in the air
+  assert.equal(standingStill(NaN, 0, 0, 1), false);
+  assert.deepEqual([...parseConfig({}).thirdPersonCommands], ['thirdperson', '3p']);
+  assert.throws(() => parseConfig({ thirdperson_distance: 1000 }), /20 to 300/);
+});

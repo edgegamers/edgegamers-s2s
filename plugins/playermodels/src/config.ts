@@ -44,6 +44,10 @@ export interface Assignment {
 
 export interface Settings {
   commands: string[];
+  /** Third-person toggle commands; empty turns the feature off. */
+  thirdPersonCommands: string[];
+  /** How far behind the player the third-person camera sits, in units. */
+  thirdPersonDistance: number;
   adminFlags: string;
   /** Leave out models whose addon the server is not sending to clients. */
   checkAddons: boolean;
@@ -148,6 +152,12 @@ function parseTeamModels(raw: unknown, where: string, ids: Set<string>): Map<Tea
   return out;
 }
 
+function commandList(value: unknown, where: string, fallback: string): string[] {
+  const list = str(value, where, fallback).split(',').map(c => c.trim().toLowerCase()).filter(c => c !== '');
+  if (list.some(c => !/^[a-z0-9_]+$/.test(c))) throw new Error(`${where} must be comma-separated names of a-z, 0-9 or _`);
+  return list;
+}
+
 export function parseConfig(raw: unknown): Settings {
   if (!record(raw)) throw new Error('the config must be a JSON object');
   const addons = new Map<string, string>();
@@ -178,13 +188,16 @@ export function parseConfig(raw: unknown): Settings {
       assigned.set(steamId, { models: parseTeamModels(value, where, ids), locked });
     }
   }
-  const command = str(raw.command, 'command', 'models,model,pm');
-  const commands = command.split(',').map(c => c.trim().toLowerCase()).filter(c => c !== '');
-  if (commands.some(c => !/^[a-z0-9_]+$/.test(c))) throw new Error('command must be comma-separated names of a-z, 0-9 or _');
+  const commands = commandList(raw.command, 'command', 'models,model,pm');
+  const thirdPersonCommands = commandList(raw.thirdperson_command, 'thirdperson_command', 'thirdperson,3p');
+  const distance = raw.thirdperson_distance ?? 100;
+  if (typeof distance !== 'number' || !Number.isFinite(distance) || distance < 20 || distance > 300) {
+    throw new Error('thirdperson_distance must be a number from 20 to 300');
+  }
   const adminFlags = str(raw.admin_flags, 'admin_flags', 'z');
   flagMask(adminFlags);
   if (raw.check_addons !== undefined && typeof raw.check_addons !== 'boolean') throw new Error('check_addons must be true or false');
-  return { commands, adminFlags, checkAddons: raw.check_addons !== false, models, defaults, assigned };
+  return { commands, thirdPersonCommands, thirdPersonDistance: distance, adminFlags, checkAddons: raw.check_addons !== false, models, defaults, assigned };
 }
 
 /** Write an assignment back into the raw config object (keeping everything else as the operator wrote it). */
@@ -206,6 +219,8 @@ export function withAssignment(raw: Record<string, unknown>, steamId: string, te
 
 export const EXAMPLE_CONFIG = {
   command: 'models,model,pm',
+  thirdperson_command: 'thirdperson,3p',
+  thirdperson_distance: 100,
   admin_flags: 'z',
   check_addons: true,
   addons: {},

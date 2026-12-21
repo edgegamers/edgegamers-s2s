@@ -1,5 +1,7 @@
 {
   "command": "models,model,pm",
+  "thirdperson_command": "thirdperson,3p",
+  "thirdperson_distance": 100,
   "admin_flags": "z",
   "check_addons": true,
   "addons": {

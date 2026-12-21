@@ -13,6 +13,7 @@ import { applyModel } from './apply';
 import { EXAMPLE_CONFIG, flagMask, parseConfig, TEAMS, withAssignment, type ModelDef, type Settings, type Team } from './config';
 import { choices, locked, resolve, STOCK, type Facts, type Who } from './select';
 import { loadPhrases, plain, reply, say } from './phrases';
+import { createThirdPerson } from './thirdperson';
 
 const CONFIG_FILE = 'PlayerModels.json';
 const log = (m: string): void => console.log(`[PlayerModels] ${m}`);
@@ -21,6 +22,21 @@ let settings: Settings = parseConfig(EXAMPLE_CONFIG);
 let rawConfig: Record<string, unknown> = { ...EXAMPLE_CONFIG };
 let handle: TypedPublishHandle<Contract> | null = null;
 const cookies = new Map<Team, Cookie>();
+/** Moving, jumping or dying ends third person; the player is told why it went away. */
+const thirdPerson = createThirdPerson(() => settings.thirdPersonDistance, slot => say(slot, 'playermodels.thirdperson.off'));
+
+function onThirdPerson(cmd: CommandInvocation): HookResultValue {
+  const client = Clients.fromSlot(cmd.callerSlot);
+  const player = Player.fromSlot(cmd.callerSlot);
+  if (!client?.isValid() || client.isBot || !player || player.userId !== client.userId) return HookResult.Handled;
+  if (thirdPerson.stop(player.slot)) { reply(cmd, 'playermodels.thirdperson.off'); return HookResult.Handled; }
+  const result = thirdPerson.start(player);
+  reply(cmd, result === 'on' ? 'playermodels.thirdperson.on'
+    : result === 'moving' ? 'playermodels.thirdperson.moving'
+    : result === 'dead' ? 'playermodels.thirdperson.dead'
+    : 'playermodels.thirdperson.unavailable');
+  return HookResult.Handled;
+}
 
 // ---- config ----------------------------------------------------------------------------------
 
@@ -313,14 +329,19 @@ export function OnPluginStart(): void {
       return HookResult.Handled;
     });
   }
+  for (const name of settings.thirdPersonCommands) command(`sm_${name}`, onThirdPerson);
   command('sm_pm_assign', onAssign);
   command('sm_pm_reload', onReload);
   command('sm_pm_list', onList);
 
   Events.on('player_spawn', ev => {
     const player = Player.fromSlot(ev.getPlayerSlot('userid'));
-    if (player?.pawn?.isValid) dress(player);
+    if (!player) return;
+    thirdPerson.stop(player.slot);
+    if (player.pawn?.isValid) dress(player);
   });
+  Events.on('player_death', ev => { thirdPerson.stop(ev.getPlayerSlot('userid')); });
+  Events.on('round_end', () => { thirdPerson.reset(); });
 }
 
 /** Every configured model goes in the map's manifest, so the client has it before anyone wears it. */
@@ -328,6 +349,14 @@ export function OnPrecache(pc: PrecacheContext): void {
   for (const m of settings.models) {
     if (!pc.add(m.path)) log(`the engine refused to precache ${m.path}`);
   }
+}
+
+export function OnMapEnd(): void {
+  thirdPerson.reset();
+}
+
+export function OnClientDisconnect(client: Client): void {
+  thirdPerson.stop(client.slot);
 }
 
 export function OnMapStart(): void {
@@ -341,5 +370,7 @@ export function OnClientCookiesCached(client: Client): void {
 }
 
 export function OnPluginEnd(): void {
+  // The camera is engine state that outlives the plugin: hand everyone back first person.
+  thirdPerson.reset();
   handle = null;
 }

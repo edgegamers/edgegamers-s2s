@@ -25,6 +25,8 @@ Skeletons, Jailbreak and Madagascar packs.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `command` | `models,model,pm` | Chat commands that open the picker (`!models`), comma-separated. |
+| `thirdperson_command` | `thirdperson,3p` | Chat commands that toggle third person (`!3p`). Empty turns it off. Not `tp`: that is the admin and surf teleport. |
+| `thirdperson_distance` | `100` | How far behind the player the camera sits, 20–300 units. |
 | `admin_flags` | `z` | Flags for `sm_pm_assign`, `sm_pm_reload` and `sm_pm_list`. |
 | `check_addons` | `true` | Leave out a model whose addon clients are not told to load, rather than show an ERROR model. Set `false` if something outside s2script mounts the addons. |
 | `addons` | `{}` | Short names for workshop ids: `"skeletons": "3168265293"`. |
@@ -69,6 +71,7 @@ going live. A wrong path shows the ERROR model, and the server log names it.
 | Command | Who | Effect |
 | --- | --- | --- |
 | `!models` (and the other `command` aliases) | players | Pick a model for your current team, or Default. A new model goes on at once; going back to Default takes effect at the next spawn. |
+| `!thirdperson`, `!3p` | players | Look at yourself in third person. Only works while you stand still; moving, jumping, dying or the round ending puts you back in first person. Use it again to go back yourself. |
 | `sm_pm_assign <steamid64\|#userid\|name> <model\|none> [t\|ct\|both] [lock]` | admins, console | Assign a model (or clear the assignment with `none`) and save it to `PlayerModels.json`. Works for offline players by SteamID64. |
 | `sm_pm_list` | admins, console | Every model, its addon, and whether the addon is loaded. |
 | `sm_pm_reload` | admins, console | Re-read `PlayerModels.json`. |
@@ -81,6 +84,14 @@ them. With `gloves: "model"` this plugin clears the pawn's econ gloves after the
 (and again shortly after, since round setup can put them back), and refuses WeaponPaints' glove
 apply for that player. Their saved glove skin is untouched and returns once they wear the normal
 agent again.
+
+## Third person
+
+Uses CS2's player camera (the experimental custom camera from the September 9, 2026 update)
+following the player's eyes from behind, pulled in when a wall is in the way. While someone is in
+third person the plugin checks every 0.1 s that they are still on the ground and slower than
+5 units/s, and switches them back otherwise. If the server's build has no custom camera, the
+command says it isn't available.
 
 ## With other plugins
 
