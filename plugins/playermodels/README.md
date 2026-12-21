@@ -74,7 +74,7 @@ going live. A wrong path shows the ERROR model, and the server log names it.
 | Command | Who | Effect |
 | --- | --- | --- |
 | `!models` (and the other `command` aliases) | players | Pick a model for your current team, or Default. A new model goes on at once; going back to Default takes effect at the next spawn. |
-| `!thirdperson`, `!3p` | players | Look at yourself in third person. Only works while you stand still; moving, jumping, dying or the round ending puts you back in first person. Use it again to go back yourself. |
+| `!thirdperson`, `!3p` | players | Look at yourself in third person; the mouse orbits the camera around you. Only works while you stand still; moving, jumping, dying or the round ending puts you back in first person. Use it again to go back yourself. |
 | `sm_pm_assign <steamid64\|#userid\|name> <model\|none> [t\|ct\|both] [lock]` | admins, console | Assign a model (or clear the assignment with `none`) and save it to `PlayerModels.json`. Without `lock` the player can still pick another. Works for offline players by SteamID64. |
 | `sm_pm_list` | admins, console | Every model, its addon, and whether the addon is loaded. |
 | `sm_pm_reload` | admins, console | Re-read `PlayerModels.json`. |
@@ -90,11 +90,14 @@ agent again.
 
 ## Third person
 
-Uses CS2's player camera (the experimental custom camera from the September 9, 2026 update)
-following the player's eyes from behind, pulled in when a wall is in the way. While someone is in
-third person the plugin checks every 0.1 s that they are still on the ground and slower than
-5 units/s, and switches them back otherwise. If the server's build has no custom camera, the
-command says it isn't available.
+`!3p` puts the camera behind the player using CS2's custom player camera (the September 9, 2026
+update). Moving the mouse orbits the camera around them at `thirdperson_distance` from their eyes,
+so they can see their model from the front and sides, while the model keeps facing the way it
+faced when third person started (each command's view angles are read for the camera, then held).
+The camera is pulled in front of walls and can't be moved away from the player, so it can't be
+used to look around corners. It only starts on the ground and standing still, and ends once the
+player moves faster than 5 units/s, leaves the ground or dies. If the server's build has no custom
+camera, the command says it isn't available.
 
 ## With other plugins
 

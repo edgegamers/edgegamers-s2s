@@ -113,3 +113,15 @@ test('a model added after the map was precached waits for the next map', () => {
   assert.equal(resolve(f, who(ADMIN), 2, '', 'skeleton'), null);
   assert.deepEqual(choices(f, who(ADMIN, 'o'), [2]).map(m => m.id), ['gloria']);
 });
+
+test('the third-person camera orbits behind the view at the set distance', () => {
+  const code = buildSync({ entryPoints: ['src/thirdperson.ts'], bundle: true, write: false, format: 'cjs', platform: 'neutral', external: ['@s2script/*'] }).outputFiles[0].text;
+  const module = { exports: {} };
+  vm.runInNewContext(code, { module, exports: module.exports, require: () => ({}) });
+  const { orbitPosition } = module.exports;
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  assert.ok(near(orbitPosition([0, 0, 64], 0, 0, 100), [-100, 0, 64]));     // looking +x: camera behind
+  assert.ok(near(orbitPosition([0, 0, 64], 0, 180, 100), [100, 0, 64]));    // turned around: in front of the model
+  assert.ok(orbitPosition([0, 0, 64], 60, 0, 100)[2] > 64);                  // looking down: camera above
+  assert.ok(near(orbitPosition([0, 0, 64], 89, 0, 100), orbitPosition([0, 0, 64], 80, 0, 100))); // pitch clamped
+});

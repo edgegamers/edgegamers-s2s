@@ -19,7 +19,7 @@
   "playermodels.admin.list_entry": "{green}{1}{grey}: {white}{2}{grey} ({3})",
   "playermodels.admin.reloaded": "{blue}Models {grey}» Config {orange}reloaded{grey}: {yellow}{1}{grey} model(s), {yellow}{2}{grey} available now, {yellow}{3}{grey} after the next map change.",
   "playermodels.admin.invalid": "{darkred}Error: {white}PlayerModels.json is invalid; the previous config stays. See the server console.",
-  "playermodels.thirdperson.on": "{blue}Models {grey}» Third person {orange}on{grey}. Move to go back to first person.",
+  "playermodels.thirdperson.on": "{blue}Models {grey}» Third person {orange}on{grey}. Move your {blue}mouse{grey} to look around your model; walk to go back to first person.",
   "playermodels.thirdperson.off": "{blue}Models {grey}» Back to {green}first person{grey}.",
   "playermodels.thirdperson.moving": "{red}Models {grey}» {red}Stand still to use {white}third person{red}.",
   "playermodels.thirdperson.dead": "{red}Models {grey}» {red}You need to be alive to use {white}third person{red}.",

@@ -310,6 +310,7 @@ function onList(cmd: CommandInvocation): HookResultValue {
 
 export function OnPluginStart(): void {
   loadPhrases();
+  thirdPerson.init();
   try {
     const loaded = readConfig();
     settings = loaded.settings; rawConfig = loaded.raw;
