@@ -1,0 +1,97 @@
+> Development in this monorepo: run `npm ci` and `npm run check` from the repository root. The root owns releases and dependencies. See [the current contributor guide](../../CONTRIBUTING.md).
+
+# PlayerModels for s2script
+
+Custom player models from Steam Workshop addons. The server operator lists the addons and the
+models inside them in one config file; nothing about any pack is built into the plugin. Players
+pick their model per team with `!models`, operators can assign models to players, and models that
+ship their own gloves show those gloves instead of skin gloves.
+
+## Install
+
+1. Run `npm run build -- --filter @edgegamers/s2s-playermodels` from the repository root and copy
+   `dist/_edgegamers_s2s-playermodels.s2sp` to `addons/s2script/plugins/`.
+2. Add each workshop addon to the addon manager (s2script's `addonmanager` base plugin), so the
+   server mounts it and every client downloads it. This plugin does not download addons itself.
+3. Start the server once to get `addons/s2script/configs/PlayerModels.json`, fill it in (below),
+   and change map. Models are precached at map load, so a model added mid-map works from the
+   next map. `sm_pm_reload` re-reads the file.
+
+## Configuration
+
+[`PlayerModels.example.json`](PlayerModels.example.json) is a filled-in example for the NOZB1
+Skeletons, Jailbreak and Madagascar packs.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `command` | `models,model,pm` | Chat commands that open the picker (`!models`), comma-separated. |
+| `admin_flags` | `z` | Flags for `sm_pm_assign`, `sm_pm_reload` and `sm_pm_list`. |
+| `check_addons` | `true` | Leave out a model whose addon clients are not told to load, rather than show an ERROR model. Set `false` if something outside s2script mounts the addons. |
+| `addons` | `{}` | Short names for workshop ids: `"skeletons": "3168265293"`. |
+| `models` | `[]` | The models, below. |
+| `defaults` | `{}` | A model everyone wears on a team unless they pick another: `{ "ct": "jail_guard" }`. |
+| `assigned` | `{}` | Per SteamID64: `{ "t": id, "ct": id, "locked": true }`. An assignment also unlocks a restricted model for that player. With `locked` they cannot change it. |
+
+Each model:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | Stable id (a-z, 0-9, `_`, `-`). Saved choices and assignments store it, so don't rename it. |
+| `name` | no | Shown in the menu. Defaults to the id. |
+| `addon` | no | A name from `addons`, or a workshop id. Leave it out for a model the server already has. |
+| `path` | yes | The `.vmdl` path inside the addon (`.vmdl_c` is accepted and trimmed). |
+| `teams` | no | `t`, `ct` or `both` (default). |
+| `gloves` | no | `model` (default): the model's own gloves show, and skin gloves are kept off while it is worn. `skin`: WeaponPaints or inventory gloves show as usual. |
+| `bodygroups` | no | Bodygroups set after the model goes on, `{ "name": value }`, for packs with glove or detail variants. |
+| `flags` | no | SourceMod flag letters that unlock it. |
+| `steamids` | no | SteamID64s that may wear it without the flags. |
+| `selectable` | no | `false` hides it from the menu; it can still be assigned or be a team default. |
+
+A model with neither `flags` nor `steamids` is open to everyone.
+
+### Which model a player wears
+
+On their current team, in this order: a locked assignment; their own pick (or Default, which means
+the normal agent); an unlocked assignment; the team's `defaults` entry; otherwise the normal agent.
+Anything that names a model they may not wear, or whose addon is not loaded, is skipped. Picks are
+saved per team in client preferences (cookies). A
+player who is spectating picks for both teams.
+
+### Finding model paths
+
+The path is the model file's location inside the addon's VPK, without the `_c`. Open the addon in
+Source 2 Viewer, or use the list the pack's author publishes. The paths in the example follow
+NOZB1's published names but have not been checked against the current packs: confirm them before
+going live. A wrong path shows the ERROR model, and the server log names it.
+
+## Commands
+
+| Command | Who | Effect |
+| --- | --- | --- |
+| `!models` (and the other `command` aliases) | players | Pick a model for your current team, or Default. A new model goes on at once; going back to Default takes effect at the next spawn. |
+| `sm_pm_assign <steamid64\|#userid\|name> <model\|none> [t\|ct\|both] [lock]` | admins, console | Assign a model (or clear the assignment with `none`) and save it to `PlayerModels.json`. Works for offline players by SteamID64. |
+| `sm_pm_list` | admins, console | Every model, its addon, and whether the addon is loaded. |
+| `sm_pm_reload` | admins, console | Re-read `PlayerModels.json`. |
+
+## Gloves
+
+Workshop player models usually draw their own hands and gloves in first person. Econ gloves
+(skin gloves from WeaponPaints, or the player's own inventory pair) are drawn on top and hide
+them. With `gloves: "model"` this plugin clears the pawn's econ gloves after the model goes on
+(and again shortly after, since round setup can put them back), and refuses WeaponPaints' glove
+apply for that player. Their saved glove skin is untouched and returns once they wear the normal
+agent again.
+
+## With other plugins
+
+- **WeaponPaints** (optional): while a custom model is worn, WeaponPaints' agent and (for
+  `gloves: "model"`) gloves are refused through its `OnApplyRequested` hook, so they cannot
+  replace the model. Nothing changes for players on the normal agent.
+- **Game modes**: a mode whose models mean something (TTT's role uniforms, a special day)
+  answers `OnModelApply` with Handled to keep its own model. See [`api.d.ts`](api.d.ts). TTT does
+  not do this yet, so don't load this plugin on TTT servers.
+
+## Status
+
+Builds, and its config and model-choice rules are tested. Not yet verified on a live server; the
+first things to check there are the model paths and the glove behaviour.

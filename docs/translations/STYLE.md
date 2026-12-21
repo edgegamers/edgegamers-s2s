@@ -6,7 +6,7 @@ Store plugin-owned chat text, announcements and player-facing command feedback i
 
 Review every added or changed message when merging upstream work. Follow the rendering call site to distinguish translation keys from stable protocol identifiers: an event name such as `pug.match.state` is wire data, not a phrase to rename. Player names, messages and map/config-authored strings remain literal data passed into the translated wrapper.
 
-Owners are `arcadescripts`, `decluttr`, `extracommands`, `hide`, `jailbreak`, `maul`, `pug`, `surftimer`, `ttt`, `weaponpaints` and `weaponpaints_ds`. Jailbreak uses its member name as the feature. Other products group messages by features such as `chat`, `shop`, `role`, `records` or `beacon`. Avoid extraction names such as `text_1` and `refusal_0`.
+Owners are `arcadescripts`, `decluttr`, `extracommands`, `hide`, `jailbreak`, `maul`, `playermodels`, `pug`, `surftimer`, `ttt`, `weaponpaints` and `weaponpaints_ds`. Jailbreak uses its member name as the feature. Other products group messages by features such as `chat`, `shop`, `role`, `records` or `beacon`. Avoid extraction names such as `text_1` and `refusal_0`.
 
 | Tag | Meaning |
 | --- | --- |
