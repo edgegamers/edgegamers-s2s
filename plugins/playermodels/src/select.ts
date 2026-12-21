@@ -14,11 +14,16 @@ export interface Facts {
   settings: Settings;
   /** Is this workshop addon sent to clients? Ignored when `checkAddons` is off. */
   addonLoaded(workshop: string): boolean;
+  /**
+   * Was this path precached for the current map? A model added after the map's precache shows as
+   * the ERROR model on every client until the next map, so it is not used until then.
+   */
+  precached(path: string): boolean;
 }
 
 /** The model is on the server, for that team. */
 export function usable(f: Facts, model: ModelDef, team: Team): boolean {
-  if (!model.teams.includes(team)) return false;
+  if (!model.teams.includes(team) || !f.precached(model.path)) return false;
   return !f.settings.checkAddons || model.workshop === '' || f.addonLoaded(model.workshop);
 }
 

@@ -17,7 +17,7 @@
   "playermodels.admin.assigned": "{blue}Models {grey}» {darkred}{1}{grey} {orange}assigned{grey} {green}{2}{grey} to {lightred}{3}{grey} on {white}{4}{grey}.",
   "playermodels.admin.unassigned": "{blue}Models {grey}» {darkred}{1}{grey} {orange}cleared{grey} the assigned model of {lightred}{2}{grey} on {white}{3}{grey}.",
   "playermodels.admin.list_entry": "{green}{1}{grey}: {white}{2}{grey} ({3})",
-  "playermodels.admin.reloaded": "{blue}Models {grey}» Config {orange}reloaded{grey}: {yellow}{1}{grey} model(s), {yellow}{2}{grey} available.",
+  "playermodels.admin.reloaded": "{blue}Models {grey}» Config {orange}reloaded{grey}: {yellow}{1}{grey} model(s), {yellow}{2}{grey} available now, {yellow}{3}{grey} after the next map change.",
   "playermodels.admin.invalid": "{darkred}Error: {white}PlayerModels.json is invalid; the previous config stays. See the server console.",
   "playermodels.thirdperson.on": "{blue}Models {grey}» Third person {orange}on{grey}. Move to go back to first person.",
   "playermodels.thirdperson.off": "{blue}Models {grey}» Back to {green}first person{grey}.",

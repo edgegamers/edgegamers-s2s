@@ -24,7 +24,7 @@ const raw = {
   assigned: { [PLAYER]: { t: 'julien', locked: true } },
 };
 const settings = parseConfig(raw);
-const facts = (loaded = ['3168265293', '3192022574', '3231355647']) => ({ settings, addonLoaded: id => loaded.includes(id) });
+const facts = (loaded = ['3168265293', '3192022574', '3231355647'], precached = () => true) => ({ settings, addonLoaded: id => loaded.includes(id), precached });
 const who = (steamId, flags = '') => ({ steamId, hasFlags: f => [...f].every(c => flags.includes(c)) });
 
 test('models reference addons by name or id and normalise their paths', () => {
@@ -104,4 +104,12 @@ test('a saved assignment sets or clears the lock explicitly', () => {
   assert.equal(parseConfig(locked).assigned.get(ADMIN).locked, true);
   const unlocked = withAssignment(locked, ADMIN, 2, 'skeleton', false);
   assert.equal(parseConfig(unlocked).assigned.get(ADMIN).locked, false);
+});
+
+test('a model added after the map was precached waits for the next map', () => {
+  const notSkeleton = p => !p.includes('skeletons');
+  const f = facts(undefined, notSkeleton);
+  assert.equal(resolve(f, who(ADMIN), 2, 'skeleton'), null);
+  assert.equal(resolve(f, who(ADMIN), 2, '', 'skeleton'), null);
+  assert.deepEqual(choices(f, who(ADMIN, 'o'), [2]).map(m => m.id), ['gloria']);
 });

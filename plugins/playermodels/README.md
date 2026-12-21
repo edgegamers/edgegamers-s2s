@@ -16,8 +16,9 @@ ship their own gloves show those gloves instead of skin gloves.
    needs the model too, so `addons_client_extra` (clients only) is not enough. `sm_addons` lists
    what is mounted. This plugin does not download addons itself.
 3. Start the server once to get `addons/s2script/configs/PlayerModels.json`, fill it in (below),
-   and change map. Models are precached at map load, so a model added mid-map works from the
-   next map. `sm_pm_reload` re-reads the file; command aliases and `admin_flags` change on a plugin reload.
+   and change map. Models are precached at map load, so a model added mid-map (or every model, when the
+   plugin is loaded mid-map) is held back until the next map instead of showing as the ERROR model;
+   `sm_pm_list` marks those. `sm_pm_reload` re-reads the file; command aliases and `admin_flags` change on a plugin reload.
 
 ## Configuration
 

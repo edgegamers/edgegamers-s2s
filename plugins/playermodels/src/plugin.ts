@@ -79,7 +79,12 @@ function addonLoaded(workshop: string): boolean {
   return addonCache.ids.has(workshop);
 }
 
-const facts = (): Facts => ({ settings, addonLoaded });
+/** Model paths in this map's precache manifest. Filled by OnPrecache; a plugin loaded later has none. */
+const precachedPaths = new Set<string>();
+const precached = (path: string): boolean => precachedPaths.has(path);
+const addonOk = (m: ModelDef): boolean => !settings.checkAddons || m.workshop === '' || addonLoaded(m.workshop);
+
+const facts = (): Facts => ({ settings, addonLoaded, precached });
 
 function reportAddons(): void {
   addonCache = null;
@@ -284,14 +289,18 @@ function onReload(cmd: CommandInvocation): HookResultValue {
     return HookResult.Handled;
   }
   reportAddons();
-  const available = settings.models.filter(m => !settings.checkAddons || m.workshop === '' || addonLoaded(m.workshop));
-  reply(cmd, 'playermodels.admin.reloaded', String(settings.models.length), String(available.length));
+  const available = settings.models.filter(m => addonOk(m) && precached(m.path));
+  const nextMap = settings.models.filter(m => addonOk(m) && !precached(m.path));
+  reply(cmd, 'playermodels.admin.reloaded', String(settings.models.length), String(available.length), String(nextMap.length));
   return HookResult.Handled;
 }
 
 function onList(cmd: CommandInvocation): HookResultValue {
   for (const m of settings.models) {
-    const state = m.workshop === '' ? 'server' : `${m.workshop}${!settings.checkAddons || addonLoaded(m.workshop) ? '' : ', not loaded'}`;
+    const notes = [m.workshop === '' ? 'server' : m.workshop];
+    if (!addonOk(m)) notes.push('addon not mounted');
+    else if (!precached(m.path)) notes.push('after the next map change');
+    const state = notes.join(', ');
     reply(cmd, 'playermodels.admin.list_entry', m.id, m.name, state);
   }
   return HookResult.Handled;
@@ -323,7 +332,7 @@ export function OnPluginStart(): void {
     },
     models: () => settings.models.map(m => ({
       id: m.id, name: m.name, path: m.path, workshop: m.workshop,
-      teams: [...m.teams], loaded: !settings.checkAddons || m.workshop === '' || addonLoaded(m.workshop),
+      teams: [...m.teams], loaded: addonOk(m) && precached(m.path),
     })),
     setOverride: (slot: number, team: number, id: string): boolean => {
       const t = asTeamArg(team);
@@ -380,8 +389,10 @@ export function OnPluginStart(): void {
 
 /** Every configured model goes in the map's manifest, so the client has it before anyone wears it. */
 export function OnPrecache(pc: PrecacheContext): void {
+  precachedPaths.clear();
   for (const m of settings.models) {
-    if (!pc.add(m.path)) log(`the engine refused to precache ${m.path}`);
+    if (pc.add(m.path)) precachedPaths.add(m.path);
+    else log(`the engine refused to precache ${m.path}`);
   }
 }
 
