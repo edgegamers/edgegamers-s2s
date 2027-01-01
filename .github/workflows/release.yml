@@ -18,6 +18,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Read by the last step's condition, which cannot see secrets directly.
+      GITLAB_RELEASE_TRIGGER: ${{ secrets.GITLAB_RELEASE_TRIGGER }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,6 +32,7 @@ jobs:
       - run: npm install --global npm@11.19.0
       - run: npm ci
       - name: Create release PR or publish to s2script
+        id: changesets
         uses: changesets/action@v1
         with:
           version: npm run version-packages
@@ -39,3 +43,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           S2SCRIPT_TOKEN: ${{ secrets.S2SCRIPT_TOKEN }}
+      # With no changesets left, the step above published whatever was new. Tell GitLab: its
+      # source2/ci-templates pipeline runs each CS2 server's dev pipeline, which raises the plugin
+      # versions and lists them in that server's "Release to live" merge request. Without the
+      # secret (a pipeline trigger token of source2/ci-templates) this step does nothing.
+      - name: Start the CS2 servers' dev pipelines on GitLab
+        if: steps.changesets.outputs.hasChangesets == 'false' && env.GITLAB_RELEASE_TRIGGER != ''
+        run: |
+          curl -fsS -X POST --form-string "token=$GITLAB_RELEASE_TRIGGER" --form-string ref=main \
+            "https://gitlab.edgegamers.io/api/v4/projects/source2%2Fci-templates/trigger/pipeline" > /dev/null
+          echo "GitLab release pipeline started"
